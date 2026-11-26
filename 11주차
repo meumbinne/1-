@@ -1,0 +1,114 @@
+#롬복 설치
+dependencies {
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-mustache'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    runtimeOnly 'com.h2database:h2'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+
+#롬복으로 리팩터링하기
+@AllArgsConstructor
+@ToString
+public class ArticleForm {
+    private String title;
+    private String content;
+}
+
+@AllArgsConstructor
+@ToString
+@Entity
+public class Article {
+    // (중략)
+}
+
+
+@Slf4j
+@Controller
+public class ArticleController {
+
+    @PostMapping("/articles/create")
+    public String createArticle(ArticleForm form) {
+        log.info(form.toString());
+        // System.out.println(form.toString());
+
+        // 1. DTO를 엔티티로 변환
+        Article article = form.toEntity();
+        log.info(article.toString());
+
+        // 2. 리파지터리로 엔티티를 DB에 저장
+        Article saved = articleRepository.save(article);
+        log.info(saved.toString());
+        ...
+    }
+}
+
+@GetMapping("/articles/{id}")
+public String show(@PathVariable Long id) {
+    log.info("id = " + id);
+    return "";
+}
+
+@GetMapping("/articles/{id}")
+public String show(@PathVariable Long id, Model model) {
+    // 1. id로 데이터 가져오기
+    Article articleEntity = articleRepository.findById(id).orElse(null);
+
+    // 2. 모델에 데이터 등록하기
+    model.addAttribute("article", articleEntity);
+
+    // 3. 뷰 페이지 반환하기
+    return "articles/show";
+}
+
+{{>layouts/header}}
+
+<table class="table">
+  <thead>
+    <tr>
+      <th scope="col">Id</th>
+      <th scope="col">Title</th>
+      <th scope="col">Content</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#article}}
+    <tr>
+      <th>{{id}}</th>
+      <td>{{title}}</td>
+      <td>{{content}}</td>
+    </tr>
+    {{/article}}
+  </tbody>
+</table>
+
+{{>layouts/footer}}
+
+@GetMapping("/articles")
+public String index(Model model) {
+    // 1. 모든 데이터 가져오기
+    ArrayList<Article> articleEntityList = articleRepository.findAll();
+
+    // 2. 모델에 데이터 등록하기
+    model.addAttribute("articleList", articleEntityList);
+
+    // 3. 뷰 페이지 설정하기
+    return "articles/index";
+}
+
+
+public interface ArticleRepository extends CrudRepository<Article, Long> {
+    @Override
+    ArrayList<Article> findAll(); // Iterable → ArrayList
+}
+
+{{#articleList}}
+<tr>
+  <th>{{id}}</th>
+  <td>{{title}}</td>
+  <td>{{content}}</td>
+</tr>
+{{/articleList}}
